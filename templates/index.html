@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodLens AI - YOLOv8 Food Detection & Classification</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top Navigation -->
+        <header class="header">
+            <div class="logo-area">
+                <div class="logo-icon">🍔</div>
+                <div>
+                    <h1 class="logo-title">FoodLens <span>AI</span></h1>
+                    <p class="logo-subtitle">YOLOv8 Food Classifier & Green Border Detection</p>
+                </div>
+            </div>
+            <div class="header-status">
+                <div id="model-status-pill" class="status-pill status-loading">
+                    <span class="status-dot"></span>
+                    <span id="model-status-text">Checking Model...</span>
+                </div>
+                <button id="guide-modal-btn" class="btn btn-outline btn-sm">Colab Training Guide</button>
+            </div>
+        </header>
+
+        <!-- Status Warning Banner (Shown if best.pt is not present yet) -->
+        <div id="training-pending-banner" class="banner banner-warning" style="display: none;">
+            <div class="banner-icon">ℹ️</div>
+            <div class="banner-content">
+                <strong>Model Training Setup:</strong> Train the model on Google Colab using <code>food_detection_yolov8.ipynb</code> and place <code>best.pt</code> in this folder.
+                <span class="banner-hint">You can currently test the frontend with <strong>Quick Samples</strong> or image uploads below!</span>
+            </div>
+            <button class="banner-action" onclick="document.getElementById('guide-modal').style.display='flex'">View Colab Steps</button>
+        </div>
+
+        <!-- Main Workspace -->
+        <main class="workspace">
+            <!-- Left Panel: Input & Controls -->
+            <section class="panel input-panel">
+                <div class="panel-header">
+                    <h2>Input Food Image</h2>
+                    <span class="badge">6 Classes Supported</span>
+                </div>
+
+                <!-- Tabs: Upload, Quick Samples, Webcam -->
+                <div class="input-tabs">
+                    <button class="tab-btn active" data-tab="upload-tab">Upload Photo</button>
+                    <button class="tab-btn" data-tab="samples-tab">Quick Samples</button>
+                    <button class="tab-btn" data-tab="webcam-tab">Webcam</button>
+                </div>
+
+                <!-- Tab 1: File Upload -->
+                <div id="upload-tab" class="tab-content active">
+                    <div class="drop-zone" id="drop-zone">
+                        <input type="file" id="file-input" accept="image/*" hidden>
+                        <div class="drop-zone-content">
+                            <div class="upload-icon">📸</div>
+                            <h3>Drag & Drop your food image here</h3>
+                            <p>or click to browse from your computer (JPG, PNG)</p>
+                            <span class="browse-btn">Select Image</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Quick Samples from Dataset -->
+                <div id="samples-tab" class="tab-content">
+                    <p class="tab-desc">Click any sample below to test instant detection:</p>
+                    <div class="sample-grid" id="sample-grid">
+                        <div class="sample-card" data-class="pizza">
+                            <div class="sample-badge">🍕 Pizza</div>
+                        </div>
+                        <div class="sample-card" data-class="hamburger">
+                            <div class="sample-badge">🍔 Hamburger</div>
+                        </div>
+                        <div class="sample-card" data-class="french_fries">
+                            <div class="sample-badge">🍟 French Fries</div>
+                        </div>
+                        <div class="sample-card" data-class="ice_cream">
+                            <div class="sample-badge">🍨 Ice Cream</div>
+                        </div>
+                        <div class="sample-card" data-class="omelette">
+                            <div class="sample-badge">🍳 Omelette</div>
+                        </div>
+                        <div class="sample-card" data-class="sushi">
+                            <div class="sample-badge">🍱 Sushi</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Webcam Capture -->
+                <div id="webcam-tab" class="tab-content">
+                    <div class="webcam-container">
+                        <video id="webcam-video" autoplay playsinline muted style="display:none;"></video>
+                        <canvas id="webcam-canvas" style="display:none;"></canvas>
+                        <div id="webcam-placeholder">
+                            <p>Click below to start your webcam and classify food in real-time:</p>
+                            <button id="start-webcam-btn" class="btn btn-primary" style="margin-top: 10px;">Start Webcam</button>
+                        </div>
+                        <button id="capture-webcam-btn" class="btn btn-success" style="display:none; margin-top: 10px;">📸 Capture & Detect</button>
+                    </div>
+                </div>
+
+                <!-- Dataset Stats Card -->
+                <div class="info-card">
+                    <h4>Dataset Information</h4>
+                    <div class="stats-row">
+                        <div class="stat-item">
+                            <span class="stat-num">6</span>
+                            <span class="stat-lbl">Classes</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-num">1,440</span>
+                            <span class="stat-lbl">Train (240/class)</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-num">360</span>
+                            <span class="stat-lbl">Test (60/class)</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-num">YOLOv8</span>
+                            <span class="stat-lbl">Architecture</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Results & Green Border Visualization -->
+            <section class="panel result-panel">
+                <div class="panel-header">
+                    <h2>Detection Output</h2>
+                    <div id="processing-spinner" class="spinner" style="display: none;"></div>
+                </div>
+
+                <div class="result-display-area" id="result-display-area">
+                    <!-- Default Empty State -->
+                    <div class="empty-state" id="empty-state">
+                        <div class="empty-icon">🎯</div>
+                        <h3>No Image Analyzed Yet</h3>
+                        <p>Upload a food photo or select a quick sample to see YOLOv8 detection with the signature <strong>Green Border</strong>.</p>
+                    </div>
+
+                    <!-- Visual Output Area (Visible after prediction) -->
+                    <div class="output-container" id="output-container" style="display: none;">
+                        <div class="image-wrapper">
+                            <img id="annotated-image" src="" alt="YOLOv8 Food Detection Result">
+                            <div class="tag-banner" id="tag-banner">
+                                <span class="tag-dot"></span>
+                                <span id="tag-label">DETECTED FOOD</span>
+                            </div>
+                        </div>
+
+                        <!-- Prediction Details Card -->
+                        <div class="prediction-details">
+                            <div class="primary-result">
+                                <div class="primary-left">
+                                    <span class="pred-label">TOP DETECTION</span>
+                                    <h3 id="detected-class-title">Food Item</h3>
+                                    <p id="food-description">Detected successfully.</p>
+                                </div>
+                                <div class="primary-right">
+                                    <span class="conf-badge" id="confidence-percentage">98.5%</span>
+                                    <span class="conf-sub">Confidence</span>
+                                </div>
+                            </div>
+
+                            <!-- Probabilities Breakdown Bars -->
+                            <div class="class-breakdown">
+                                <h4>All Class Probabilities</h4>
+                                <div id="probability-bars" class="probability-bars"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Colab Training Guide Modal -->
+    <div id="guide-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>🚀 How to Train on Google Colab</h3>
+                <button class="modal-close" onclick="document.getElementById('guide-modal').style.display='none'">&times;</button>
+            </div>
+            <div class="modal-body">
+                <ol class="guide-steps">
+                    <li>
+                        <strong>Open Colab:</strong> Visit <a href="https://colab.research.google.com" target="_blank">colab.research.google.com</a>.
+                    </li>
+                    <li>
+                        <strong>Upload Notebook:</strong> Upload <code>food_detection_yolov8.ipynb</code> from this project folder.
+                    </li>
+                    <li>
+                        <strong>Enable GPU:</strong> Go to <em>Runtime &gt; Change runtime type &gt; T4 GPU</em>.
+                    </li>
+                    <li>
+                        <strong>Upload Dataset:</strong> Drag and drop <code>food_dataset.zip</code> into the left file panel in Colab.
+                    </li>
+                    <li>
+                        <strong>Run Training:</strong> Click <em>Runtime &gt; Run All</em> (Takes about 4-6 minutes on GPU).
+                    </li>
+                    <li>
+                        <strong>Download <code>best.pt</code>:</strong> Step 12 downloads <code>best.pt</code>. Copy it into this folder to activate the trained model!
+                    </li>
+                </ol>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="document.getElementById('guide-modal').style.display='none'">Got it!</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+</body>
+</html>

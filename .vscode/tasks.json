@@ -1,0 +1,15 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "🚀 Start FoodLens AI Localhost",
+            "type": "shell",
+            "command": "\"C:\\Users\\CH Farhan\\AppData\\Local\\Programs\\Python\\Python312\\python.exe\" run_in_vscode.py",
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            }
+        }
+    ]
+}
